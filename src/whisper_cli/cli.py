@@ -132,13 +132,29 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     status(f"Model: {args.model}  |  Language: {args.language}")
     status(f"Device: {device if device is not None else 'default'}")
+
+    # Load the model up front so the first utterance isn't delayed by download/load.
+    status("Loading model... (first run downloads it)")
+    try:
+        transcriber.load()
+    except KeyboardInterrupt:
+        status("\nStopped.")
+        if out_file:
+            out_file.close()
+        return 0
+    except Exception as exc:  # noqa: BLE001 - surface a friendly message
+        print(f"error: cannot load model: {exc}", file=sys.stderr)
+        if out_file:
+            out_file.close()
+        return 1
+
     if args.idle_timeout > 0:
         stop_hint = (
             f"stops after {args.idle_timeout:g}s of silence, or press Ctrl+C"
         )
     else:
         stop_hint = "press Ctrl+C to stop"
-    status(f"Listening... (first run downloads the model; {stop_hint})")
+    status(f"Listening... ({stop_hint})")
 
     exit_code = 0
     try:
