@@ -44,6 +44,7 @@ def mic_utterances(
     max_utterance: float = 30.0,
     min_utterance: float = 0.3,
     pre_roll: float = 0.2,
+    idle_timeout: Optional[float] = None,
     quiet: bool = False,
 ) -> Iterator[np.ndarray]:
     """Yield one float32 numpy array per detected utterance.
@@ -55,12 +56,19 @@ def mic_utterances(
         max_utterance: Hard cap (seconds) that force-flushes run-on speech.
         min_utterance: Utterances shorter than this (seconds) are dropped as noise.
         pre_roll: Seconds of pre-speech audio to prepend so word onsets aren't clipped.
+        idle_timeout: If set, stop iterating after this many seconds of continuous
+            silence (no speech). None or <= 0 disables the timeout.
         quiet: Suppress the stderr "audio dropped" backpressure warning.
     """
     silence_frames_needed = max(1, round(silence_duration * 1000 / FRAME_MS))
     max_frames = max(1, round(max_utterance * 1000 / FRAME_MS))
     min_samples = int(min_utterance * SAMPLE_RATE)
     pre_roll_frames = max(0, round(pre_roll * 1000 / FRAME_MS))
+    idle_frames_needed = (
+        round(idle_timeout * 1000 / FRAME_MS)
+        if idle_timeout is not None and idle_timeout > 0
+        else None
+    )
 
     # Bound the raw-frame queue at ~30 s of audio so a slow consumer can't grow it
     # without limit. maxsize is in frames.
@@ -95,6 +103,7 @@ def mic_utterances(
     speech: list[np.ndarray] = []
     in_speech = False
     trailing_silence = 0
+    idle_silence = 0  # consecutive silent frames while not in speech (for idle_timeout)
 
     stream = sd.InputStream(
         samplerate=SAMPLE_RATE,
@@ -124,6 +133,7 @@ def mic_utterances(
                 continue
 
             if _rms(frame) >= threshold:
+                idle_silence = 0
                 if not in_speech:
                     in_speech = True
                     # Prepend the pre-roll ring buffer so the word onset isn't clipped.
@@ -146,3 +156,8 @@ def mic_utterances(
                 else:
                     # Maintain the pre-roll ring buffer during silence.
                     pre_roll_buf.append(frame)
+                    # Stop after a stretch of continuous silence, if requested.
+                    if idle_frames_needed is not None:
+                        idle_silence += 1
+                        if idle_silence >= idle_frames_needed:
+                            return
