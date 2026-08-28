@@ -64,6 +64,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Max seconds before force-flushing an utterance (default: %(default)s).",
     )
     p.add_argument(
+        "--idle-timeout",
+        type=float,
+        default=20.0,
+        help="Stop automatically after this many seconds of continuous silence. "
+        "0 disables (run until Ctrl+C). Default: %(default)s.",
+    )
+    p.add_argument(
         "-q",
         "--quiet",
         action="store_true",
@@ -125,7 +132,13 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     status(f"Model: {args.model}  |  Language: {args.language}")
     status(f"Device: {device if device is not None else 'default'}")
-    status("Listening... (first run downloads the model; press Ctrl+C to stop)")
+    if args.idle_timeout > 0:
+        stop_hint = (
+            f"stops after {args.idle_timeout:g}s of silence, or press Ctrl+C"
+        )
+    else:
+        stop_hint = "press Ctrl+C to stop"
+    status(f"Listening... (first run downloads the model; {stop_hint})")
 
     exit_code = 0
     try:
@@ -134,6 +147,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             threshold=args.silence_threshold,
             silence_duration=args.silence_duration,
             max_utterance=args.max_utterance,
+            idle_timeout=args.idle_timeout,
             quiet=args.quiet,
         ):
             text = transcriber.transcribe(utterance)
@@ -143,6 +157,10 @@ def main(argv: Optional[list[str]] = None) -> int:
             if out_file:
                 out_file.write(text + "\n")
                 out_file.flush()
+        else:
+            # Generator returned on its own: idle timeout elapsed.
+            if args.idle_timeout > 0:
+                status(f"\nStopped after {args.idle_timeout:g}s of silence.")
     except KeyboardInterrupt:
         status("\nStopped.")
     except Exception as exc:  # noqa: BLE001 - surface a friendly message
