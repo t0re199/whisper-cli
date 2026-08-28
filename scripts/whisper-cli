@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# whisper-cli — run the MLX Whisper mic transcriber from anywhere.
+#
+# Install:
+#   sudo cp scripts/whisper-cli /usr/local/bin/whisper-cli
+#   sudo chmod +x /usr/local/bin/whisper-cli
+#
+# It delegates to `uv run` against the project checkout, so the venv/deps are
+# managed by uv. Override the project location with WHISPER_CLI_HOME if you move it.
+set -euo pipefail
+
+PROJECT_DIR="${WHISPER_CLI_HOME:-/Users/salvatorepetrolo/Dev/whisper_cli}"
+
+if ! command -v uv >/dev/null 2>&1; then
+    echo "whisper-cli: 'uv' is not installed or not on PATH." >&2
+    echo "  Install it from https://docs.astral.sh/uv/ (e.g. 'brew install uv')." >&2
+    exit 1
+fi
+
+if [ ! -f "$PROJECT_DIR/pyproject.toml" ]; then
+    echo "whisper-cli: project not found at '$PROJECT_DIR'." >&2
+    echo "  Set WHISPER_CLI_HOME to the whisper_cli checkout, e.g.:" >&2
+    echo "    WHISPER_CLI_HOME=/path/to/whisper_cli whisper-cli" >&2
+    exit 1
+fi
+
+# --project keeps this working regardless of the current directory.
+exec uv run --project "$PROJECT_DIR" whisper-cli "$@"

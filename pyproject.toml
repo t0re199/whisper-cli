@@ -1,0 +1,28 @@
+[project]
+name = "whisper-cli"
+version = "0.1.0"
+description = "Live microphone-to-text transcription CLI powered by MLX Whisper (Apple Silicon)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "mlx-whisper>=0.4.0",
+    "sounddevice>=0.4.6",
+    "numpy>=1.24",
+]
+classifiers = [
+    "Environment :: MacOS X",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+
+[project.scripts]
+whisper-cli = "whisper_cli.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/whisper_cli"]
