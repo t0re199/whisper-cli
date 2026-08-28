@@ -6,7 +6,7 @@ Live microphone → text transcription from the terminal, powered by
 It listens continuously, splits speech into utterances using a simple energy-based
 voice-activity detector, and prints each transcribed utterance to **stdout** (and
 optionally to a file) in near-real-time. It stops on its own after a stretch of
-silence (10 s by default, see `--idle-timeout`), or when you press `Ctrl+C`.
+silence (5 s by default, see `--idle-timeout`), or when you press `Ctrl+C`.
 
 ## Requirements
 
@@ -37,8 +37,8 @@ uv run whisper-cli --list-devices
 # Pick a device and tune the silence detector
 uv run whisper-cli --device 1 --silence-duration 0.8
 
-# Stop automatically after 10s of silence (0 = run until Ctrl+C)
-uv run whisper-cli --idle-timeout 10
+# Stop automatically after 5s of silence (0 = run until Ctrl+C)
+uv run whisper-cli --idle-timeout 5
 ```
 
 Run `uv run whisper-cli --help` for all options.
