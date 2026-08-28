@@ -6,7 +6,7 @@ Live microphone → text transcription from the terminal, powered by
 It listens continuously, splits speech into utterances using a simple energy-based
 voice-activity detector, and prints each transcribed utterance to **stdout** (and
 optionally to a file) in near-real-time. It stops on its own after a stretch of
-silence (20 s by default, see `--idle-timeout`), or when you press `Ctrl+C`.
+silence (10 s by default, see `--idle-timeout`), or when you press `Ctrl+C`.
 
 ## Requirements
 
