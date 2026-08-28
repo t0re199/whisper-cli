@@ -38,6 +38,13 @@ class Transcriber:
         self.no_speech_threshold = no_speech_threshold
         self.logprob_threshold = logprob_threshold
 
+    def load(self) -> None:
+        """Download (if needed) and load the model now, so the first real
+        utterance isn't delayed. mlx-whisper caches the loaded model internally,
+        so this warm-up call is reused by later `transcribe` calls."""
+        # A short slice of silence is enough to trigger the model load + cache.
+        self.transcribe(np.zeros(1600, dtype=np.float32))
+
     def transcribe(self, audio: np.ndarray) -> str:
         """Return cleaned transcript text for one utterance (may be empty)."""
         import mlx_whisper  # heavy import, kept lazy
