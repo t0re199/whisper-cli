@@ -40,12 +40,13 @@ def mic_utterances(
     *,
     device: Optional[Union[int, str]] = None,
     threshold: float = 0.01,
-    silence_duration: float = 0.6,
+    silence_duration: float = 1.0,
     max_utterance: float = 30.0,
     min_utterance: float = 0.3,
     pre_roll: float = 0.2,
     idle_timeout: Optional[float] = None,
     quiet: bool = False,
+    debug: bool = False,
 ) -> Iterator[np.ndarray]:
     """Yield one float32 numpy array per detected utterance.
 
@@ -59,6 +60,8 @@ def mic_utterances(
         idle_timeout: If set, stop iterating after this many seconds of continuous
             silence (no speech). None or <= 0 disables the timeout.
         quiet: Suppress the stderr "audio dropped" backpressure warning.
+        debug: Log each utterance's duration and whether it was kept or dropped as
+            too short (< min_utterance) to stderr, prefixed "[debug]".
     """
     silence_frames_needed = max(1, round(silence_duration * 1000 / FRAME_MS))
     max_frames = max(1, round(max_utterance * 1000 / FRAME_MS))
@@ -114,14 +117,31 @@ def mic_utterances(
         callback=callback,
     )
 
+    utt_count = 0
+
     def _flush() -> Optional[np.ndarray]:
-        nonlocal speech, in_speech, trailing_silence
+        nonlocal speech, in_speech, trailing_silence, utt_count
         utterance = np.concatenate(speech) if speech else np.empty(0, dtype=np.float32)
         speech = []
         in_speech = False
         trailing_silence = 0
+        seconds = utterance.size / SAMPLE_RATE
         if utterance.size >= min_samples:
+            utt_count += 1
+            if debug:
+                print(
+                    f"[debug] utterance #{utt_count}: {seconds:.2f}s audio, kept",
+                    file=sys.stderr,
+                    flush=True,
+                )
             return utterance
+        if debug and utterance.size > 0:
+            print(
+                f"[debug] utterance: {seconds:.2f}s audio, "
+                f"DROPPED (shorter than min-utterance {min_utterance:.2f}s)",
+                file=sys.stderr,
+                flush=True,
+            )
         return None
 
     with stream:
