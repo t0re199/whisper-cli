@@ -6,6 +6,8 @@ The heavy `mlx_whisper` import is done lazily inside `transcribe` so that
 
 from __future__ import annotations
 
+import sys
+
 import numpy as np
 
 # Common single-phrase hallucinations Whisper emits on silent / noise-only audio.
@@ -32,11 +34,17 @@ class Transcriber:
         *,
         no_speech_threshold: float = 0.6,
         logprob_threshold: float = -1.0,
+        debug: bool = False,
     ) -> None:
         self.model = model
         self.language = language
         self.no_speech_threshold = no_speech_threshold
         self.logprob_threshold = logprob_threshold
+        self.debug = debug
+
+    def _dbg(self, msg: str) -> None:
+        if self.debug:
+            print(f"[debug]   {msg}", file=sys.stderr, flush=True)
 
     def load(self) -> None:
         """Download (if needed) and load the model now, so the first real
@@ -65,19 +73,30 @@ class Transcriber:
         if not segments:
             # No per-segment info; fall back to a blocklist check on the whole text.
             text = (result.get("text") or "").strip()
-            return "" if text.lower() in _HALLUCINATION_BLOCKLIST else text
+            if text.lower() in _HALLUCINATION_BLOCKLIST:
+                self._dbg(f'dropped whole text (blocklist): "{text}"')
+                return ""
+            return text
 
         kept: list[str] = []
         for seg in segments:
             text = (seg.get("text") or "").strip()
             if not text:
                 continue
-            if seg.get("no_speech_prob", 0.0) >= self.no_speech_threshold:
+            no_speech = seg.get("no_speech_prob", 0.0)
+            if no_speech >= self.no_speech_threshold:
+                self._dbg(f'seg dropped (no_speech_prob {no_speech:.2f}): "{text}"')
                 continue
-            if seg.get("avg_logprob", 0.0) < self.logprob_threshold:
+            avg_logprob = seg.get("avg_logprob", 0.0)
+            if avg_logprob < self.logprob_threshold:
+                self._dbg(f'seg dropped (avg_logprob {avg_logprob:.2f}): "{text}"')
                 continue
             if text.lower() in _HALLUCINATION_BLOCKLIST:
+                self._dbg(f'seg dropped (blocklist): "{text}"')
                 continue
             kept.append(text)
 
-        return " ".join(kept).strip()
+        out = " ".join(kept).strip()
+        if not out:
+            self._dbg("transcript empty after cleaning")
+        return out
