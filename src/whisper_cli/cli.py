@@ -56,7 +56,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--silence-duration",
         type=float,
-        default=5.0,
+        default=1.0,
         help="Seconds of silence that ends an utterance (default: %(default)s). "
         "Higher values keep short pauses from splitting speech into tiny, "
         "low-confidence clips that get dropped.",
@@ -70,7 +70,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--idle-timeout",
         type=float,
-        default=15.0,
+        default=5.0,
         help="Stop automatically after this many seconds of continuous silence. "
         "0 disables (run until Ctrl+C). Default: %(default)s.",
     )
