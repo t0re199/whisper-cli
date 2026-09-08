@@ -40,7 +40,7 @@ def mic_utterances(
     *,
     device: Optional[Union[int, str]] = None,
     threshold: float = 0.01,
-    silence_duration: float = 5.0,
+    silence_duration: float = 1.0,
     max_utterance: float = 30.0,
     min_utterance: float = 0.3,
     pre_roll: float = 0.2,
