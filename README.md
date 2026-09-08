@@ -92,7 +92,7 @@ further and further behind.
 | `--device` | system default | Input device index or name. |
 | `--list-devices` | — | List audio devices and exit. |
 | `--silence-threshold` | `0.01` | RMS energy threshold for speech vs silence. |
-| `--silence-duration` | `1.0` | Seconds of silence that ends an utterance. Higher values keep short pauses from splitting speech into tiny, low-confidence clips that get dropped. |
+| `--silence-duration` | `5.0` | Seconds of silence that ends an utterance. Higher values keep short pauses from splitting speech into tiny, low-confidence clips that get dropped. |
 | `--max-utterance` | `30.0` | Max seconds before force-flushing an utterance. |
 | `-q, --quiet` | — | Suppress stderr status messages. |
 | `--debug` | — | Log each utterance's duration and why any segment was dropped. |
