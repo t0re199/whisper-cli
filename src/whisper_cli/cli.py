@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
+from contextlib import redirect_stderr, redirect_stdout
 from typing import Optional, Union
 
 from whisper_cli import __version__
@@ -130,13 +132,12 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     transcriber = Transcriber(model=args.model, language=args.language)
 
-    status(f"Model: {args.model}  |  Language: {args.language}")
-    status(f"Device: {device if device is not None else 'default'}")
-
     # Load the model up front so the first utterance isn't delayed by download/load.
-    status("Loading model... (first run downloads it)")
+    # Silence the download/reconstruction progress bars (huggingface_hub / mlx) so
+    # startup shows only the "Listening..." line.
     try:
-        transcriber.load()
+        with open(os.devnull, "w") as devnull, redirect_stdout(devnull), redirect_stderr(devnull):
+            transcriber.load()
     except KeyboardInterrupt:
         status("\nStopped.")
         if out_file:
