@@ -56,8 +56,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--silence-duration",
         type=float,
-        default=0.6,
-        help="Seconds of silence that ends an utterance (default: %(default)s).",
+        default=1.0,
+        help="Seconds of silence that ends an utterance (default: %(default)s). "
+        "Higher values keep short pauses from splitting speech into tiny, "
+        "low-confidence clips that get dropped.",
     )
     p.add_argument(
         "--max-utterance",
@@ -77,6 +79,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--quiet",
         action="store_true",
         help="Suppress status messages on stderr.",
+    )
+    p.add_argument(
+        "--debug",
+        action="store_true",
+        help="Log each utterance's duration and why any segment was dropped "
+        "(min-utterance / no_speech / logprob / blocklist) to stderr.",
     )
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p
@@ -130,7 +138,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             out_file.close()
         return 1
 
-    transcriber = Transcriber(model=args.model, language=args.language)
+    transcriber = Transcriber(
+        model=args.model, language=args.language, debug=args.debug
+    )
 
     # Load the model up front so the first utterance isn't delayed by download/load.
     # Silence the download/reconstruction progress bars (huggingface_hub / mlx) so
@@ -166,6 +176,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             max_utterance=args.max_utterance,
             idle_timeout=args.idle_timeout,
             quiet=args.quiet,
+            debug=args.debug,
         ):
             text = transcriber.transcribe(utterance)
             if not text:
