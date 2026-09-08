@@ -66,7 +66,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--idle-timeout",
         type=float,
-        default=5.0,
+        default=10.0,
         help="Stop automatically after this many seconds of continuous silence. "
         "0 disables (run until Ctrl+C). Default: %(default)s.",
     )
