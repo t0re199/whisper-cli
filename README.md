@@ -6,7 +6,7 @@ Live microphone → text transcription from the terminal, powered by
 It listens continuously, splits speech into utterances using a simple energy-based
 voice-activity detector, and prints each transcribed utterance to **stdout** (and
 optionally to a file) in near-real-time. It stops on its own after a stretch of
-silence (15 s by default, see `--idle-timeout`), or when you press `Ctrl+C`.
+silence (5 s by default, see `--idle-timeout`), or when you press `Ctrl+C`.
 
 ## Requirements
 
@@ -92,7 +92,7 @@ further and further behind.
 | `--device` | system default | Input device index or name. |
 | `--list-devices` | — | List audio devices and exit. |
 | `--silence-threshold` | `0.01` | RMS energy threshold for speech vs silence. |
-| `--silence-duration` | `5.0` | Seconds of silence that ends an utterance. Higher values keep short pauses from splitting speech into tiny, low-confidence clips that get dropped. |
+| `--silence-duration` | `1.0` | Seconds of silence that ends an utterance. Higher values keep short pauses from splitting speech into tiny, low-confidence clips that get dropped. |
 | `--max-utterance` | `30.0` | Max seconds before force-flushing an utterance. |
 | `-q, --quiet` | — | Suppress stderr status messages. |
 | `--debug` | — | Log each utterance's duration and why any segment was dropped. |
