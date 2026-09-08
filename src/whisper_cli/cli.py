@@ -56,7 +56,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--silence-duration",
         type=float,
-        default=1.0,
+        default=3.0,
         help="Seconds of silence that ends an utterance (default: %(default)s). "
         "Higher values keep short pauses from splitting speech into tiny, "
         "low-confidence clips that get dropped.",
