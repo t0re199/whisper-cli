@@ -16,10 +16,11 @@ Threading model / backpressure:
 
 from __future__ import annotations
 
+import contextlib
 import queue
 import sys
 from collections import deque
-from typing import Iterator, Optional, Union
+from collections.abc import Iterator
 
 import numpy as np
 import sounddevice as sd
@@ -38,13 +39,13 @@ def _rms(frame: np.ndarray) -> float:
 
 def mic_utterances(
     *,
-    device: Optional[Union[int, str]] = None,
+    device: int | str | None = None,
     threshold: float = 0.01,
     silence_duration: float = 3.0,
     max_utterance: float = 30.0,
     min_utterance: float = 0.3,
     pre_roll: float = 0.2,
-    idle_timeout: Optional[float] = None,
+    idle_timeout: float | None = None,
     quiet: bool = False,
     debug: bool = False,
 ) -> Iterator[np.ndarray]:
@@ -75,10 +76,10 @@ def mic_utterances(
 
     # Bound the raw-frame queue at ~30 s of audio so a slow consumer can't grow it
     # without limit. maxsize is in frames.
-    raw_q: "queue.Queue[np.ndarray]" = queue.Queue(maxsize=max(max_frames, 1000))
+    raw_q: queue.Queue[np.ndarray] = queue.Queue(maxsize=max(max_frames, 1000))
     dropped_warned = False
 
-    def callback(indata, frames, time_info, status):  # noqa: ANN001 - sounddevice API
+    def callback(indata, frames, time_info, status):
         nonlocal dropped_warned
         # indata is (frames, channels) float32; we requested mono.
         frame = indata[:, 0].copy()
@@ -86,14 +87,10 @@ def mic_utterances(
             raw_q.put_nowait(frame)
         except queue.Full:
             # Drop the oldest frame to make room (backpressure: bounded latency).
-            try:
+            with contextlib.suppress(queue.Empty):
                 raw_q.get_nowait()
-            except queue.Empty:
-                pass
-            try:
+            with contextlib.suppress(queue.Full):
                 raw_q.put_nowait(frame)
-            except queue.Full:
-                pass
             if not dropped_warned and not quiet:
                 print(
                     "warning: audio dropped (transcription falling behind)",
@@ -102,7 +99,7 @@ def mic_utterances(
                 )
                 dropped_warned = True
 
-    pre_roll_buf: "deque[np.ndarray]" = deque(maxlen=pre_roll_frames)
+    pre_roll_buf: deque[np.ndarray] = deque(maxlen=pre_roll_frames)
     speech: list[np.ndarray] = []
     in_speech = False
     trailing_silence = 0
@@ -119,7 +116,7 @@ def mic_utterances(
 
     utt_count = 0
 
-    def _flush() -> Optional[np.ndarray]:
+    def _flush() -> np.ndarray | None:
         nonlocal speech, in_speech, trailing_silence, utt_count
         utterance = np.concatenate(speech) if speech else np.empty(0, dtype=np.float32)
         speech = []

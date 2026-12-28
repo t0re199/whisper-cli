@@ -6,7 +6,6 @@ import argparse
 import os
 import sys
 from contextlib import redirect_stderr, redirect_stdout
-from typing import Optional, Union
 
 from whisper_cli import __version__
 
@@ -90,7 +89,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def _resolve_device(value: Optional[str]) -> Optional[Union[int, str]]:
+def _resolve_device(value: str | None) -> int | str | None:
     """Interpret --device as an int index when possible, else a name."""
     if value is None:
         return None
@@ -100,7 +99,7 @@ def _resolve_device(value: Optional[str]) -> Optional[Union[int, str]]:
         return value
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
 
     if args.list_devices:
@@ -119,7 +118,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     out_file = None
     if args.output:
         try:
-            out_file = open(args.output, "w", encoding="utf-8")
+            # Closed explicitly on every exit path below (incl. the final `finally`).
+            out_file = open(args.output, "w", encoding="utf-8")  # noqa: SIM115
         except OSError as exc:
             print(f"error: cannot open output file: {exc}", file=sys.stderr)
             return 1
@@ -138,9 +138,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             out_file.close()
         return 1
 
-    transcriber = Transcriber(
-        model=args.model, language=args.language, debug=args.debug
-    )
+    transcriber = Transcriber(model=args.model, language=args.language, debug=args.debug)
 
     # Load the model up front so the first utterance isn't delayed by download/load.
     # Silence the download/reconstruction progress bars (huggingface_hub / mlx) so
@@ -153,16 +151,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         if out_file:
             out_file.close()
         return 0
-    except Exception as exc:  # noqa: BLE001 - surface a friendly message
+    except Exception as exc:
         print(f"error: cannot load model: {exc}", file=sys.stderr)
         if out_file:
             out_file.close()
         return 1
 
     if args.idle_timeout > 0:
-        stop_hint = (
-            f"stops after {args.idle_timeout:g}s of silence, or press Ctrl+C"
-        )
+        stop_hint = f"stops after {args.idle_timeout:g}s of silence, or press Ctrl+C"
     else:
         stop_hint = "press Ctrl+C to stop"
     status(f"Listening... ({stop_hint})")
@@ -191,7 +187,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 status(f"\nStopped after {args.idle_timeout:g}s of silence.")
     except KeyboardInterrupt:
         status("\nStopped.")
-    except Exception as exc:  # noqa: BLE001 - surface a friendly message
+    except Exception as exc:
         print(f"error: {exc}", file=sys.stderr)
         exit_code = 1
     finally:
