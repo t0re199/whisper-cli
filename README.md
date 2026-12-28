@@ -96,3 +96,12 @@ further and further behind.
 | `--max-utterance` | `30.0` | Max seconds before force-flushing an utterance. |
 | `-q, --quiet` | — | Suppress stderr status messages. |
 | `--debug` | — | Log each utterance's duration and why any segment was dropped. |
+
+## Development
+
+Lint and format checks use [ruff](https://docs.astral.sh/ruff/) (configured in `pyproject.toml`) and run in CI on every push to `main` and every PR:
+
+```bash
+./validate.sh         # check only (what CI runs)
+./validate.sh --fix   # apply safe fixes and reformat, then check
+```
